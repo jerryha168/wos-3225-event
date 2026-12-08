@@ -3,7 +3,8 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071324" />
   <title>《寒霜啟示錄》WOS 聯盟活動集結與報名排程系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,6 +31,12 @@
         radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.1) 0%, transparent 40%);
       color: #f0f9ff;
       overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    body.modal-open {
+      overflow: hidden;
     }
 
     /* 捲軸美化 */
@@ -51,6 +58,15 @@
       background: #38bdf8;
     }
 
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
     /* 冰霜面板質感 */
     .frost-panel {
       background: linear-gradient(180deg, rgba(16, 40, 68, 0.94) 0%, rgba(10, 26, 47, 0.96) 100%);
@@ -58,12 +74,14 @@
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    /* 表格凍結欄與列 */
+    /* 表格凍結欄與列（桌面與平板橫向） */
     .table-container {
-      max-height: calc(100vh - 290px);
-      min-height: 380px;
+      max-height: calc(100dvh - 270px);
+      min-height: 360px;
       overflow: auto;
       position: relative;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
 
     table.wos-grid {
@@ -80,7 +98,7 @@
       border-right: 1px solid #244b78;
     }
 
-    /* 左側第一欄（盾弓組）與第二欄（盾矛組）雙欄凍結定位 */
+    /* 左側第一欄（盾弓組）與第二欄（盾矛組）雙欄凍結定位（平板與電腦） */
     table.wos-grid thead th.sticky-col-1 {
       left: 0;
       z-index: 30;
@@ -113,10 +131,43 @@
       border-bottom: 1px solid #1e3f66;
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 1024px) {
       table.wos-grid thead th.sticky-col-2,
       table.wos-grid tbody td.sticky-col-2 {
         left: 195px;
+      }
+    }
+
+    /* 手機窄螢幕（< 768px）最佳化：取消左右雙欄過寬凍結，避免遮住隊伍格子；輸入框防 iOS 自動縮放 */
+    @media (max-width: 767px) {
+      .table-container {
+        max-height: 68dvh;
+        min-height: 260px;
+      }
+
+      table.wos-grid tbody td.sticky-col-1,
+      table.wos-grid tbody td.sticky-col-2 {
+        position: static;
+        left: auto !important;
+      }
+
+      table.wos-grid thead th.sticky-col-1,
+      table.wos-grid thead th.sticky-col-2 {
+        left: auto !important;
+        z-index: 20;
+      }
+
+      /* 防止 iOS Safari 點擊輸入框自動放大畫面 */
+      input[type="text"],
+      input[type="password"],
+      input[type="url"],
+      input[type="date"],
+      textarea,
+      #sessionSelect,
+      #swapSourceSelect,
+      #swapTargetSelect,
+      #adminRowModal select {
+        font-size: 16px !important;
       }
     }
 
@@ -191,59 +242,61 @@
   </style>
 </head>
 
-<body class="min-h-screen flex flex-col">
+<body class="min-h-[100dvh] flex flex-col">
 
   <!-- 頂部導覽與權限控制列 -->
-  <header class="frost-panel sticky top-0 z-40 px-3 sm:px-6 py-3 border-b border-sky-500/30">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+  <header class="frost-panel sticky top-0 z-40 px-3 sm:px-6 py-2 sm:py-3 border-b border-sky-500/30">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <!-- 品牌標題 -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
-          class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-300/40 shrink-0">
-          <i class="fa-solid fa-snowflake text-white text-xl"></i>
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-300/40 shrink-0">
+          <i class="fa-solid fa-snowflake text-white text-lg sm:text-xl"></i>
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-xl font-black tracking-wide text-white">《寒霜啟示錄》聯盟集結戰術表</h1>
+            <h1 class="text-sm sm:text-xl font-black tracking-wide text-white truncate">《寒霜啟示錄》聯盟集結戰術表</h1>
             <span
-              class="hidden md:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">WOS
+              class="hidden lg:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0">WOS
               RALLY PLANNER</span>
           </div>
-          <p class="text-xs text-sky-300/80" id="headerSubtitle">玩家報名模式：點擊空格填寫名稱，點擊或懸停檢視專屬任務</p>
+          <p class="text-[11px] sm:text-xs text-sky-300/80 hidden sm:block truncate" id="headerSubtitle">玩家報名模式：點擊空格填寫名稱，點擊或懸停檢視專屬任務</p>
         </div>
       </div>
 
       <!-- 右側功能與角色切換 -->
-      <div class="flex items-center gap-2 sm:gap-3 ml-auto">
-        <!-- 雲端連線狀態與手動同步按鈕 -->
-        <div class="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-sky-500/30">
-          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="syncStatusText" class="text-[11px] sm:text-xs font-bold text-sky-200 hidden md:inline">單機模式</span>
-          <button id="btnManualSync" onclick="syncFromCloud(true)" title="從雲端重新載入最新名單"
-            class="ml-1 px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/40 text-sky-300 text-xs font-bold flex items-center gap-1 transition">
-            <i id="syncSpinIcon" class="fa-solid fa-arrows-rotate"></i>
-            <span class="hidden sm:inline">刷新名單</span>
+      <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-3 w-full sm:w-auto sm:ml-auto">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- 雲端連線狀態與手動同步按鈕 -->
+          <div class="flex items-center gap-1.5 bg-slate-900/90 px-2 sm:px-2.5 py-1.5 rounded-xl border border-sky-500/30">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="syncStatusText" class="text-[11px] sm:text-xs font-bold text-sky-200 hidden md:inline">單機模式</span>
+            <button id="btnManualSync" onclick="syncFromCloud(true)" title="從雲端重新載入最新名單"
+              class="px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/40 active:scale-95 text-sky-300 text-xs font-bold flex items-center gap-1 transition">
+              <i id="syncSpinIcon" class="fa-solid fa-arrows-rotate"></i>
+              <span class="hidden sm:inline">刷新名單</span>
+            </button>
+          </div>
+
+          <!-- 匯出/分享按鈕 -->
+          <button onclick="openExportModal()" title="匯出名單或備份"
+            class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-sky-200 border border-sky-500/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-share-nodes text-sky-400"></i>
+            <span class="hidden sm:inline">匯出名單</span>
           </button>
         </div>
 
-        <!-- 匯出/分享按鈕 -->
-        <button onclick="openExportModal()"
-          class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-200 border border-sky-500/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-share-nodes text-sky-400"></i>
-          <span class="hidden sm:inline">匯出名單</span>
-        </button>
-
         <!-- 角色模式切換膠囊 -->
-        <div class="flex items-center bg-slate-950/90 p-1 rounded-xl border border-sky-500/30">
+        <div class="flex items-center bg-slate-950/90 p-1 rounded-xl border border-sky-500/30 shrink-0">
           <button id="btnPlayerMode" onclick="switchRole('player')"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1 sm:gap-1.5 transition">
             <i class="fa-solid fa-user-shield"></i>
-            <span>聯盟玩家</span>
+            <span>玩家</span>
           </button>
           <button id="btnAdminMode" onclick="requestAdminMode()"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1 sm:gap-1.5 transition">
             <i class="fa-solid fa-crown"></i>
-            <span>管理人員</span>
+            <span>管理員</span>
           </button>
         </div>
       </div>
@@ -251,50 +304,52 @@
   </header>
 
   <!-- 主內容區 -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-2.5 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 sm:gap-4">
 
     <!-- 活動選擇分頁 & 場次資訊列 -->
-    <section class="frost-panel rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <section class="frost-panel rounded-2xl p-2.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
 
-      <!-- 四大活動頁籤 (對應 Excel 4個工作表) -->
-      <div class="flex flex-wrap items-center gap-2" id="eventTabs">
+      <!-- 四大活動頁籤 (手機 2x2 整齊格線，電腦橫排) -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" id="eventTabs">
         <!-- 由 JS 動態渲染 -->
       </div>
 
       <!-- 活動日期、統計與搜尋列 -->
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <!-- 獨立日期場次切換選單 -->
-        <div class="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-sky-500/30">
-          <i class="fa-regular fa-calendar-check text-sky-400 text-sm"></i>
-          <span class="text-xs text-sky-300 font-medium">場次：</span>
-          <select id="sessionSelect" onchange="selectSession(this.value)"
-            class="bg-slate-950 text-white text-xs sm:text-sm font-black px-2 py-0.5 rounded-lg border border-sky-500/30 focus:outline-none focus:border-sky-400 cursor-pointer">
-          </select>
-          <!-- 管理員新增 / 刪除場次按鈕 -->
-          <button id="btnAddSession" onclick="openNewSessionModal()" title="新增日期場次表單"
-            class="hidden ml-1 px-2 py-0.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/45 text-amber-300 border border-amber-400/40 text-xs font-black transition">
-            <i class="fa-solid fa-plus"></i> 新場次
-          </button>
-          <button id="btnDeleteSession" onclick="confirmDeleteCurrentSession()" title="刪除此日期場次"
-            class="hidden px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-400/30 text-xs font-bold transition">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-        </div>
+      <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
+        <!-- 獨立日期場次切換選單 + 報名統計 -->
+        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div class="flex-1 sm:flex-initial flex items-center gap-1.5 bg-slate-900/90 px-2.5 sm:px-3 py-1.5 rounded-xl border border-sky-500/30 min-w-0">
+            <i class="fa-regular fa-calendar-check text-sky-400 text-sm shrink-0"></i>
+            <span class="text-xs text-sky-300 font-medium shrink-0 hidden sm:inline">場次：</span>
+            <select id="sessionSelect" onchange="selectSession(this.value)"
+              class="flex-1 min-w-0 bg-slate-950 text-white text-xs sm:text-sm font-black px-2 py-1 sm:py-0.5 rounded-lg border border-sky-500/30 focus:outline-none focus:border-sky-400 cursor-pointer">
+            </select>
+            <!-- 管理員新增 / 刪除場次按鈕 -->
+            <button id="btnAddSession" onclick="openNewSessionModal()" title="新增日期場次表單"
+              class="hidden ml-1 px-2 py-1 sm:py-0.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/45 text-amber-300 border border-amber-400/40 text-xs font-black transition shrink-0">
+              <i class="fa-solid fa-plus"></i><span class="hidden sm:inline"> 新場次</span>
+            </button>
+            <button id="btnDeleteSession" onclick="confirmDeleteCurrentSession()" title="刪除此日期場次"
+              class="hidden px-2 py-1 sm:py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-400/30 text-xs font-bold transition shrink-0">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
 
-        <!-- 報名進度徽章 -->
-        <div class="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-sky-500/25">
-          <i class="fa-solid fa-users text-amber-400 text-sm"></i>
-          <span class="text-xs text-sky-200">已報名：</span>
-          <span id="signupStats" class="text-xs sm:text-sm font-black text-amber-300">0 / 0</span>
+          <!-- 報名進度徽章 -->
+          <div class="flex items-center gap-1.5 bg-slate-900/80 px-2.5 sm:px-3 py-1.5 rounded-xl border border-sky-500/25 shrink-0">
+            <i class="fa-solid fa-users text-amber-400 text-sm"></i>
+            <span class="text-xs text-sky-200 hidden sm:inline">已報名：</span>
+            <span id="signupStats" class="text-xs sm:text-sm font-black text-amber-300">0 / 0</span>
+          </div>
         </div>
 
         <!-- 玩家快速搜尋高亮 -->
-        <div class="relative flex-1 sm:flex-initial min-w-[160px]">
+        <div class="relative w-full sm:w-auto sm:flex-initial sm:min-w-[180px]">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-sky-400/70 text-xs"></i>
           <input type="text" id="searchPlayerInput" oninput="handleSearchPlayer(this.value)" placeholder="搜尋玩家名稱高亮..."
-            class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-900/90 border border-sky-500/30 text-xs sm:text-sm text-white placeholder-sky-400/50 focus:outline-none focus:border-sky-400" />
+            class="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-xl bg-slate-900/90 border border-sky-500/30 text-xs sm:text-sm text-white placeholder-sky-400/50 focus:outline-none focus:border-sky-400" />
           <button id="clearSearchBtn" onclick="clearSearch()"
-            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-sky-400 hover:text-white text-xs">
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-sky-400 hover:text-white text-sm p-1">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -303,68 +358,100 @@
 
     <!-- 管理人員專屬工具列 (僅管理模式顯示) -->
     <section id="adminToolbar"
-      class="hidden frost-panel rounded-2xl p-3 border-amber-500/40 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-900/90">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      class="hidden frost-panel rounded-2xl p-2.5 sm:p-3 border-amber-500/40 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-900/90">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
         <div class="flex items-center gap-2 text-amber-300 text-xs sm:text-sm font-bold">
-          <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300">管理員權限已解鎖</span>
-          <span class="text-sky-200 font-normal hidden md:inline">可點擊表頭修改隊長、左側下拉選擇「盾弓組 / 盾矛組」英雄與兵種/比例、設定任務或拖曳玩家換位。</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0">管理員權限已解鎖</span>
+          <span class="text-sky-200 font-normal hidden md:inline">可點擊表頭修改隊長、設定「盾弓組 / 盾矛組」英雄與兵種/比例、設定任務或調動玩家換位。</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button onclick="openCloudSetupModal()"
-            class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-400/50 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-cloud-arrow-up"></i> 雲端同步設定 (Google Sheets)
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 active:scale-95 text-emerald-200 border border-emerald-400/50 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-cloud-arrow-up"></i> <span class="truncate">雲端同步設定</span>
           </button>
           <button onclick="openPresetsModal()"
-            class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/50 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-list-check"></i> 英雄 / 兵種 / 比例選單管理
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 active:scale-95 text-amber-200 border border-amber-400/50 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-list-check"></i> <span class="truncate">英雄/兵種選單</span>
           </button>
           <button onclick="openSwapModal()"
-            class="px-3 py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-400/40 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-right-left"></i> 調動 / 互換位置
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 active:scale-95 text-sky-200 border border-sky-400/40 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-right-left"></i> <span class="truncate">調動 / 互換位置</span>
           </button>
           <button onclick="confirmClearAllPlayers()"
-            class="px-3 py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 text-rose-200 border border-rose-400/40 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-user-xmark"></i> 清空本場報名名單
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 active:scale-95 text-rose-200 border border-rose-400/40 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-user-xmark"></i> <span class="truncate">清空本場名單</span>
           </button>
           <button onclick="confirmResetEventTemplate()"
-            class="px-3 py-1.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-200 border border-slate-500/40 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-rotate-left"></i> 還原預設表格
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-500/40 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-rotate-left"></i> <span class="truncate">還原預設表格</span>
           </button>
           <button onclick="openPasswordSettingModal()"
-            class="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-key"></i> 修改密碼
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center justify-center sm:justify-start gap-1.5 transition">
+            <i class="fa-solid fa-key"></i> <span class="truncate">修改密碼</span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- 操作圖例說明列 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-sky-200/80">
-      <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+    <!-- 操作圖例說明列 + 檢視模式切換 (手機/電腦自由切換) -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] sm:text-xs text-sky-200/80">
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-4">
         <span class="flex items-center gap-1.5">
-          <span class="w-3.5 h-3.5 rounded bg-sky-950 border border-sky-500/50 inline-block"></span> 開放報名（點擊填寫）
+          <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-sky-950 border border-sky-500/50 inline-block"></span> 開放報名
         </span>
         <span class="flex items-center gap-1.5">
-          <span class="w-3.5 h-3.5 rounded bg-sky-700/80 border border-sky-400 inline-block"></span> 已報名玩家
+          <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded bg-sky-700/80 border border-sky-400 inline-block"></span> 已報名
         </span>
         <span class="flex items-center gap-1.5">
           <span
             class="w-3.5 h-3.5 rounded bg-amber-500/20 border border-amber-400 inline-flex items-center justify-center text-[9px] text-amber-300"><i
-              class="fa-solid fa-scroll"></i></span> 含專屬任務指令（懸停或點擊查看）
+              class="fa-solid fa-scroll"></i></span> 專屬任務
         </span>
         <span class="flex items-center gap-1.5">
           <span
             class="w-3.5 h-3.5 rounded bg-slate-900 border border-slate-700 inline-flex items-center justify-center text-[9px] text-slate-500"><i
-              class="fa-solid fa-lock"></i></span> 未開放位置
+              class="fa-solid fa-lock"></i></span> 未開放
         </span>
       </div>
-      <div class="text-sky-400/80 text-[11px]">
-        <i class="fa-solid fa-arrows-left-right mr-1"></i>手機/平板可左右滑動檢視所有集結隊伍
+
+      <!-- 視圖切換按鈕 (表格總覽 / 隊伍卡片) -->
+      <div class="flex items-center gap-2 ml-auto">
+        <span id="tableScrollHint" class="text-sky-400/80 text-[11px] hidden md:inline">
+          <i class="fa-solid fa-arrows-left-right mr-1"></i>可左右滑動檢視所有隊伍
+        </span>
+        <div class="flex items-center bg-slate-950/90 p-0.5 rounded-xl border border-sky-500/30">
+          <button id="btnViewCards" onclick="setViewMode('cards', true)"
+            class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <span>隊伍卡片</span>
+          </button>
+          <button id="btnViewTable" onclick="setViewMode('table', true)"
+            class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition">
+            <i class="fa-solid fa-table"></i>
+            <span>總覽表格</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- 核心活動排程表格區 -->
-    <section class="frost-panel rounded-2xl overflow-hidden flex-1 flex flex-col">
+    <!-- 手機/響應式「隊伍卡片視圖」 -->
+    <section id="cardViewSection" class="hidden flex flex-col gap-3">
+      <!-- 隊伍快速篩選條 -->
+      <div id="mobileTeamFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+      <!-- 隊伍卡片列表 -->
+      <div id="mobileTeamCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- 核心活動排程表格區 (桌面版預設 / 手機可切換) -->
+    <section id="tableViewSection" class="frost-panel rounded-2xl overflow-hidden flex-1 flex flex-col">
+      <div class="md:hidden px-3 py-1.5 bg-sky-950/70 border-b border-sky-500/20 text-[11px] text-sky-300/90 flex items-center justify-between">
+        <span><i class="fa-solid fa-hand-pointer mr-1"></i>左右滑動檢視全部隊伍</span>
+        <button onclick="setViewMode('cards', true)" class="text-amber-300 font-bold underline">切回卡片檢視</button>
+      </div>
       <div class="table-container" id="tableScrollContainer">
         <table class="wos-grid w-full text-left" id="wosScheduleTable">
           <!-- 由 JS 動態渲染表頭與內容 -->
@@ -373,21 +460,21 @@
     </section>
 
     <!-- 兵工廠專屬：候補欄位區塊 (僅兵工廠活動顯示) -->
-    <section id="foundrySubstituteSection" class="hidden frost-panel rounded-2xl p-4 border-sky-400/40">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-sky-500/25">
+    <section id="foundrySubstituteSection" class="hidden frost-panel rounded-2xl p-3 sm:p-4 border-sky-400/40">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3 mb-3 border-b border-sky-500/25">
         <div class="flex items-center gap-2.5">
           <div
-            class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+            class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
             <i class="fa-solid fa-user-clock"></i>
           </div>
           <div>
-            <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-              <span>兵工廠 候補名單區 (Reserve / Substitute Pool)</span>
+            <h2 class="text-sm sm:text-base font-black text-white flex flex-wrap items-center gap-2">
+              <span>兵工廠 候補名單區</span>
               <span id="subStatsBadge"
                 class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold">0
                 / 10</span>
             </h2>
-            <p class="text-[11px] text-sky-300/80">主力集結滿編時可於此報名候補；管理員可直接拖曳候補玩家卡片進上方主力格位補位。</p>
+            <p class="text-[11px] text-sky-300/80">主力集結滿編時可於此報名候補；管理員可透過「調動 / 互換位置」或拖曳進行補位。</p>
           </div>
         </div>
 
@@ -396,19 +483,19 @@
           class="hidden flex items-center gap-2 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-amber-400/30">
           <span class="text-xs text-amber-300 font-bold">候補格數量：</span>
           <button onclick="adjustSubstituteCount(-1)"
-            class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-slate-600">
+            class="w-7 h-7 sm:w-6 sm:h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-slate-600">
             <i class="fa-solid fa-minus"></i>
           </button>
           <span id="subCountDisplay" class="text-xs font-black text-white px-1.5">10</span>
           <button onclick="adjustSubstituteCount(1)"
-            class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-slate-600">
+            class="w-7 h-7 sm:w-6 sm:h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-slate-600">
             <i class="fa-solid fa-plus"></i>
           </button>
         </div>
       </div>
 
       <!-- 候補格子網格 -->
-      <div id="substituteGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+      <div id="substituteGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-2.5">
         <!-- 由 JS 動態渲染 -->
       </div>
     </section>
@@ -417,22 +504,22 @@
 
   <!-- 浮動任務提示框 (Desktop Hover / Mobile Tap) -->
   <div id="taskTooltip"
-    class="fixed z-50 hidden max-w-xs sm:max-w-sm rounded-xl bg-slate-900/95 border-2 border-amber-400/80 shadow-2xl shadow-black/80 p-3 text-xs">
+    class="fixed z-50 hidden max-w-[calc(100vw-24px)] sm:max-w-sm rounded-xl bg-slate-900/95 border-2 border-amber-400/80 shadow-2xl shadow-black/80 p-3 text-xs">
     <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-amber-400/25">
-      <span class="font-black text-amber-300 flex items-center gap-1.5">
+      <span class="font-black text-amber-300 flex items-center gap-1.5 shrink-0">
         <i class="fa-solid fa-scroll"></i> <span id="tooltipTitle">專屬任務指令</span>
       </span>
-      <span id="tooltipPos" class="text-[11px] text-sky-300 bg-sky-950 px-1.5 py-0.5 rounded"></span>
+      <span id="tooltipPos" class="text-[11px] text-sky-300 bg-sky-950 px-1.5 py-0.5 rounded truncate"></span>
     </div>
-    <p id="tooltipBody" class="text-white leading-relaxed whitespace-pre-wrap"></p>
+    <p id="tooltipBody" class="text-white leading-relaxed whitespace-pre-wrap break-words"></p>
   </div>
 
   <!-- ================= 彈出視窗區 (Modals) ================= -->
 
   <!-- 1. 聯盟玩家報名 / 修改名稱彈窗 -->
   <div id="playerSignupModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-md w-full p-5 border border-sky-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-md w-full p-4 sm:p-5 border border-sky-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-white flex items-center gap-2">
           <i class="fa-solid fa-user-pen text-sky-400"></i> 玩家位置報名
@@ -491,8 +578,8 @@
 
   <!-- 2. 管理員編輯格子彈窗 (任務、玩家名稱、開放狀態) -->
   <div id="adminCellModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-md w-full p-5 border border-amber-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-md w-full p-4 sm:p-5 border border-amber-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-amber-300 flex items-center gap-2">
           <i class="fa-solid fa-sliders"></i> 管理員格子設定
@@ -555,8 +642,8 @@
 
   <!-- 3. 管理員編輯「集結位置 / 隊長名稱」表頭彈窗 -->
   <div id="adminColModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-md w-full p-5 border border-amber-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-md w-full p-4 sm:p-5 border border-amber-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-amber-300 flex items-center gap-2">
           <i class="fa-solid fa-flag"></i> 編輯集結位置與隊長名稱
@@ -589,8 +676,8 @@
 
   <!-- 4. 管理員編輯左側「盾弓組 / 盾矛組」列設定彈窗 -->
   <div id="adminRowModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-2xl w-full p-5 border border-amber-400/40 shadow-2xl max-h-[92vh] overflow-y-auto">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-2xl w-full p-4 sm:p-5 border border-amber-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-amber-300 flex items-center gap-2">
           <i class="fa-solid fa-shield-halved"></i> 編輯列配置（左欄：盾弓組 / 右欄：盾矛組）
@@ -721,9 +808,9 @@
 
   <!-- 4B. 管理員「英雄 / 兵種 / 比例選單預設集」管理彈窗 -->
   <div id="presetsManageModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div
-      class="frost-panel rounded-2xl max-w-4xl w-full p-5 border border-amber-400/40 shadow-2xl max-h-[90vh] flex flex-col">
+      class="frost-panel rounded-2xl max-w-4xl w-full p-4 sm:p-5 border border-amber-400/40 shadow-2xl max-h-[90dvh] flex flex-col">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25 shrink-0">
         <h3 class="text-lg font-black text-amber-300 flex items-center gap-2">
           <i class="fa-solid fa-list-check"></i> 英雄、兵種與比例下拉選單管理
@@ -806,8 +893,8 @@
 
   <!-- 5. 管理員調動 / 互換位置彈窗 -->
   <div id="swapModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-lg w-full p-5 border border-sky-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-lg w-full p-4 sm:p-5 border border-sky-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-white flex items-center gap-2">
           <i class="fa-solid fa-right-left text-sky-400"></i> 調動玩家 / 互換位置
@@ -899,8 +986,8 @@
 
   <!-- 8. 匯出戰術名單 / JSON 備份彈窗 -->
   <div id="exportModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-2xl w-full p-5 border border-sky-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-2xl w-full p-4 sm:p-5 border border-sky-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-white flex items-center gap-2">
           <i class="fa-solid fa-file-export text-sky-400"></i> 匯出戰術公告與資料備份
@@ -959,8 +1046,8 @@
 
   <!-- 10. 新增獨立日期場次彈窗 -->
   <div id="newSessionModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="frost-panel rounded-2xl max-w-md w-full p-5 border border-amber-400/40 shadow-2xl">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="frost-panel rounded-2xl max-w-md w-full p-4 sm:p-5 border border-amber-400/40 shadow-2xl max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25">
         <h3 class="text-lg font-black text-amber-300 flex items-center gap-2">
           <i class="fa-solid fa-calendar-plus"></i> 建立新日期活動場次
@@ -1001,9 +1088,9 @@
 
   <!-- 11. Google Sheets 雲端多人同步設定彈窗 -->
   <div id="cloudSetupModal"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div
-      class="frost-panel rounded-2xl max-w-2xl w-full p-5 border border-emerald-400/40 shadow-2xl max-h-[90vh] flex flex-col">
+      class="frost-panel rounded-2xl max-w-2xl w-full p-4 sm:p-5 border border-emerald-400/40 shadow-2xl max-h-[90dvh] flex flex-col">
       <div class="flex items-center justify-between pb-3 border-b border-sky-500/25 shrink-0">
         <h3 class="text-lg font-black text-emerald-300 flex items-center gap-2">
           <i class="fa-solid fa-cloud"></i> Google Sheets 雲端多人即時同步設定
@@ -1067,9 +1154,9 @@
 
   <!-- Toast 輕量訊息提示 -->
   <div id="toastBanner"
-    class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-400 text-white text-xs sm:text-sm font-bold shadow-2xl flex items-center gap-2">
-    <i id="toastIcon" class="fa-solid fa-circle-check text-sky-400"></i>
-    <span id="toastMessage">操作成功</span>
+    class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-400 text-white text-xs sm:text-sm font-bold shadow-2xl flex items-center gap-2">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-sky-400 shrink-0"></i>
+    <span id="toastMessage" class="break-words">操作成功</span>
   </div>
 
   <script>
@@ -1327,7 +1414,10 @@
       editingColIdx: null,
       editingRowIdx: null,
       dragSourceKey: null,
-      isSyncing: false
+      isSyncing: false,
+      viewMode: window.innerWidth < 768 ? 'cards' : 'table', // 'table' | 'cards'
+      userSelectedViewMode: false,
+      activeMobileTeamIdx: 'all' // 'all' 或數字 cIdx
     };
 
     function getActiveEventObj() {
@@ -1535,10 +1625,53 @@
     // ============================================================================
     function renderAll() {
       renderRoleUI();
+      renderViewModeUI();
       renderEventTabs();
       renderSessionSelectorAndMeta();
       renderTable();
       renderFoundrySubstitutes();
+    }
+
+    function setViewMode(mode, isUserAction = false) {
+      state.viewMode = mode === 'cards' ? 'cards' : 'table';
+      if (isUserAction) {
+        state.userSelectedViewMode = true;
+      }
+      hideTaskTooltip();
+      renderViewModeUI();
+      renderTable();
+    }
+
+    function renderViewModeUI() {
+      const btnCards = document.getElementById('btnViewCards');
+      const btnTable = document.getElementById('btnViewTable');
+      const cardSection = document.getElementById('cardViewSection');
+      const tableSection = document.getElementById('tableViewSection');
+      const scrollHint = document.getElementById('tableScrollHint');
+
+      if (!btnCards || !btnTable || !cardSection || !tableSection) return;
+
+      if (state.viewMode === 'cards') {
+        btnCards.className = 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black flex items-center gap-1 transition bg-sky-500 text-slate-950 shadow';
+        btnTable.className = 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition text-sky-300 hover:text-white';
+        cardSection.classList.remove('hidden');
+        tableSection.classList.add('hidden');
+        if (scrollHint) scrollHint.classList.add('hidden');
+      } else {
+        btnTable.className = 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black flex items-center gap-1 transition bg-sky-500 text-slate-950 shadow';
+        btnCards.className = 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition text-sky-300 hover:text-white';
+        tableSection.classList.remove('hidden');
+        cardSection.classList.add('hidden');
+        if (scrollHint) {
+          scrollHint.classList.remove('hidden');
+          scrollHint.classList.add('hidden', 'md:inline');
+        }
+      }
+    }
+
+    function selectMobileTeamFilter(teamIdx) {
+      state.activeMobileTeamIdx = teamIdx;
+      renderMobileCards();
     }
 
     function renderRoleUI() {
@@ -1551,21 +1684,21 @@
       const btnDelSession = document.getElementById('btnDeleteSession');
 
       if (isAdmin) {
-        btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md';
-        btnPlayer.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition text-sky-300 hover:text-white';
+        btnAdmin.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1 sm:gap-1.5 transition bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md';
+        btnPlayer.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1 sm:gap-1.5 transition text-sky-300 hover:text-white';
         adminToolbar.classList.remove('hidden');
         btnAddSession.classList.remove('hidden');
         btnDelSession.classList.remove('hidden');
         subtitle.textContent = '管理員編輯模式：可建立不同日期獨立場次、調整隊長與左右雙欄（盾弓組 / 盾矛組）英雄與兵種/比例';
-        subtitle.className = 'text-xs text-amber-300 font-medium';
+        subtitle.className = 'text-[11px] sm:text-xs text-amber-300 font-medium hidden sm:block truncate';
       } else {
-        btnPlayer.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md';
-        btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition text-sky-300 hover:text-white';
+        btnPlayer.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1 sm:gap-1.5 transition bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md';
+        btnAdmin.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1 sm:gap-1.5 transition text-sky-300 hover:text-white';
         adminToolbar.classList.add('hidden');
         btnAddSession.classList.add('hidden');
         btnDelSession.classList.add('hidden');
         subtitle.textContent = '聯盟玩家模式：切換上方日期場次後，點擊開放位置填寫您的遊戲名稱';
-        subtitle.className = 'text-xs text-sky-300/80';
+        subtitle.className = 'text-[11px] sm:text-xs text-sky-300/80 hidden sm:block truncate';
       }
     }
 
@@ -1578,13 +1711,13 @@
         const subTag = key === 'foundry' ? '+候補' : '';
         return `
           <button onclick="selectEvent('${key}')"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 transition border ${active
+            class="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition border active:scale-[0.98] ${active
             ? 'bg-gradient-to-r from-sky-500/30 to-blue-600/30 text-white border-sky-400 shadow-lg shadow-sky-500/15'
             : 'bg-slate-900/75 text-sky-300/80 border-sky-500/20 hover:border-sky-400/50 hover:text-white'
           }">
-            <i class="fa-solid ${ev.icon} ${active ? 'text-sky-300' : 'text-sky-500'}"></i>
-            <span>${ev.name}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-950/70 text-sky-300/90 font-normal">
+            <i class="fa-solid ${ev.icon} ${active ? 'text-sky-300' : 'text-sky-500'} shrink-0"></i>
+            <span class="truncate">${ev.name}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-950/70 text-sky-300/90 font-normal shrink-0">
               ${ev.defaultCols}隊×${ev.defaultRows}列${subTag}
             </span>
           </button>
@@ -1631,14 +1764,14 @@
       let theadHtml = `
         <thead>
           <tr>
-            <th class="sticky-col-1 p-3 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] text-left align-bottom">
+            <th class="sticky-col-1 p-2.5 lg:p-3 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] text-left align-bottom">
               <div class="text-xs sm:text-sm font-black text-sky-300 flex items-center gap-1.5 mb-0.5">
-                <i class="fa-solid fa-bow-arrow text-sky-400"></i>
+                <i class="fa-solid fa-crosshairs text-sky-400"></i>
                 <span>盾弓組</span>
               </div>
               <div class="text-[11px] font-bold text-sky-200/80">${subSpecText}</div>
             </th>
-            <th class="sticky-col-2 p-3 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] text-left align-bottom">
+            <th class="sticky-col-2 p-2.5 lg:p-3 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] text-left align-bottom">
               <div class="text-xs sm:text-sm font-black text-amber-300 flex items-center gap-1.5 mb-0.5">
                 <i class="fa-solid fa-shield-halved text-amber-400"></i>
                 <span>盾矛組</span>
@@ -1684,7 +1817,7 @@
 
           // 第 1 欄：盾弓組（管理員模式：英雄/兵種/比例皆為下拉選單）
           tbodyHtml += `
-            <td class="sticky-col-1 p-2 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] align-middle">
+            <td class="sticky-col-1 p-1.5 md:p-2 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] align-middle">
               <div class="bg-sky-950/75 border border-sky-500/35 rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center gap-1">
                   <span class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 text-[10px] font-black shrink-0">盾弓</span>
@@ -1713,7 +1846,7 @@
 
           // 第 2 欄：盾矛組（管理員模式：英雄/兵種/比例皆為下拉選單）
           tbodyHtml += `
-            <td class="sticky-col-2 p-2 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] align-middle">
+            <td class="sticky-col-2 p-1.5 md:p-2 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] align-middle">
               <div class="bg-amber-950/35 border border-amber-500/35 rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center gap-1">
                   <span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/40 text-[10px] font-black shrink-0">盾矛</span>
@@ -1742,7 +1875,7 @@
         } else {
           // 第 1 欄：盾弓組（玩家檢視模式）
           tbodyHtml += `
-            <td class="sticky-col-1 p-2 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] align-middle">
+            <td class="sticky-col-1 p-1.5 md:p-2 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] align-middle">
               <div class="bg-sky-950/65 border border-sky-500/30 rounded-lg p-2">
                 <div class="flex items-center gap-1.5 mb-1.5">
                   <span class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 text-[10px] font-black shrink-0">盾弓組</span>
@@ -1764,7 +1897,7 @@
 
           // 第 2 欄：盾矛組（玩家檢視模式）
           tbodyHtml += `
-            <td class="sticky-col-2 p-2 w-[165px] min-w-[165px] max-w-[165px] sm:w-[195px] sm:min-w-[195px] sm:max-w-[195px] align-middle">
+            <td class="sticky-col-2 p-1.5 md:p-2 w-[145px] min-w-[145px] max-w-[145px] md:w-[165px] md:min-w-[165px] md:max-w-[165px] lg:w-[195px] lg:min-w-[195px] lg:max-w-[195px] align-middle">
               <div class="bg-amber-950/30 border border-amber-500/30 rounded-lg p-2">
                 <div class="flex items-center gap-1.5 mb-1.5">
                   <span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/40 text-[10px] font-black shrink-0">盾矛組</span>
@@ -1826,6 +1959,224 @@
 
       tbodyHtml += `</tbody>`;
       table.innerHTML = theadHtml + tbodyHtml;
+
+      // 同步渲染隊伍卡片視圖（手機版預設 / 桌面版可選）
+      renderMobileCards();
+    }
+
+    // 渲染響應式「隊伍卡片視圖」（手機端單指流暢瀏覽與點擊報名）
+    function renderMobileCards() {
+      const filterBar = document.getElementById('mobileTeamFilterBar');
+      const cardsGrid = document.getElementById('mobileTeamCardsGrid');
+      if (!filterBar || !cardsGrid) return;
+
+      const ev = getActiveEventObj();
+      const session = getActiveSessionObj();
+      const isAdmin = state.role === 'admin';
+      const query = state.searchQuery.trim().toLowerCase();
+
+      // 確保目前選擇的隊伍索引有效
+      if (state.activeMobileTeamIdx !== 'all' && (!session.cols[state.activeMobileTeamIdx])) {
+        state.activeMobileTeamIdx = 'all';
+      }
+
+      // 統計每個隊伍的報名進度與搜尋命中數
+      const colStats = session.cols.map((col, cIdx) => {
+        let openCount = 0;
+        let filledCount = 0;
+        let matchCount = 0;
+        session.rows.forEach((_, rIdx) => {
+          const cell = session.cells[`${rIdx}_${cIdx}`];
+          if (cell && cell.open) {
+            openCount++;
+            if (cell.player && cell.player.trim() !== '') {
+              filledCount++;
+              if (query && cell.player.toLowerCase().includes(query)) {
+                matchCount++;
+              }
+            }
+          }
+        });
+        return { openCount, filledCount, matchCount };
+      });
+
+      // 1. 隊伍快速切換膠囊列
+      let filterHtml = `
+        <button onclick="selectMobileTeamFilter('all')"
+          class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0 border transition active:scale-95 ${state.activeMobileTeamIdx === 'all'
+          ? 'bg-sky-500 text-slate-950 border-sky-300 shadow'
+          : 'bg-slate-900/90 text-sky-200 border-sky-500/30 hover:border-sky-400'
+        }">
+          全部隊伍 (${session.cols.length})
+        </button>
+      `;
+
+      session.cols.forEach((col, cIdx) => {
+        const st = colStats[cIdx];
+        const isSelected = state.activeMobileTeamIdx === cIdx;
+        const hasMatch = query && st.matchCount > 0;
+        filterHtml += `
+          <button onclick="selectMobileTeamFilter(${cIdx})"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition active:scale-95 flex items-center gap-1.5 ${isSelected
+            ? 'bg-amber-500 text-slate-950 border-amber-300 font-black shadow'
+            : hasMatch
+              ? 'bg-amber-950/80 text-amber-200 border-amber-400 shadow'
+              : 'bg-slate-900/85 text-sky-200/90 border-sky-500/25 hover:border-sky-400/60'
+          }">
+            <span class="max-w-[110px] truncate">${escapeHtml(col.location)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-950/70 text-sky-300'}">
+              ${st.filledCount}/${st.openCount}
+            </span>
+          </button>
+        `;
+      });
+      filterBar.innerHTML = filterHtml;
+
+      // 2. 決定要顯示的隊伍卡片（搜尋時若選特定隊伍無命中，改提示或顯示全部匹配）
+      const targetColIndices = state.activeMobileTeamIdx === 'all'
+        ? session.cols.map((_, i) => i)
+        : [state.activeMobileTeamIdx];
+
+      const cardsHtml = targetColIndices.map(cIdx => {
+        const col = session.cols[cIdx];
+        const st = colStats[cIdx];
+
+        const slotsHtml = session.rows.map((rawRow, rIdx) => {
+          const row = normalizeRowSpec(rawRow, rIdx, ev.hasRatio);
+          session.rows[rIdx] = row;
+
+          const cellKey = `${rIdx}_${cIdx}`;
+          const cell = session.cells[cellKey] || { open: false, player: '', task: '' };
+          const hasPlayer = cell.player && cell.player.trim() !== '';
+          const hasTask = cell.task && cell.task.trim() !== '';
+          const isMatch = query && hasPlayer && cell.player.toLowerCase().includes(query);
+
+          // 未開放格子：玩家模式精簡顯示，管理員模式可點擊開啟
+          if (!cell.open) {
+            return `
+              <div onclick="handleGridCellClick(${rIdx}, ${cIdx})"
+                class="rounded-xl px-3 py-2 border border-slate-800/90 slot-closed flex items-center justify-between gap-2 ${isAdmin ? 'cursor-pointer active:scale-[0.99]' : ''}">
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-[10px] font-bold">#${rIdx + 1}</span>
+                  <i class="fa-solid fa-lock text-[10px]"></i>
+                  <span>${isAdmin ? '未開放（點擊開啟）' : '未開放'}</span>
+                </div>
+                ${isAdmin ? `
+                  <button type="button" onclick="event.stopPropagation(); openAdminRowModal(${rIdx})"
+                    class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-amber-300 border border-amber-400/30 font-bold shrink-0">
+                    <i class="fa-solid fa-gear"></i> 配置
+                  </button>
+                ` : ''}
+              </div>
+            `;
+          }
+
+          let slotCardClass = 'rounded-xl p-2.5 border transition select-none cursor-pointer active:scale-[0.99] ';
+          if (hasPlayer) {
+            slotCardClass += 'slot-open-filled border-sky-400/45 ';
+          } else {
+            slotCardClass += 'slot-open-empty border-sky-500/30 ';
+          }
+          if (isMatch) {
+            slotCardClass += 'slot-highlight ';
+          }
+
+          const bowRatioBadge = ev.hasRatio && row.bowRatio
+            ? `<span class="text-[10px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold shrink-0">${escapeHtml(row.bowRatio)}</span>`
+            : '';
+          const spearRatioBadge = ev.hasRatio && row.spearRatio
+            ? `<span class="text-[10px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold shrink-0">${escapeHtml(row.spearRatio)}</span>`
+            : '';
+
+          return `
+            <div onclick="handleGridCellClick(${rIdx}, ${cIdx})" class="${slotCardClass}">
+              <!-- 上半：順位、玩家名稱與操作狀態 -->
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded-md bg-slate-950/80 border border-sky-500/35 text-sky-300 text-[11px] font-black shrink-0">#${rIdx + 1}</span>
+                  ${hasPlayer ? `
+                    <span class="text-sm sm:text-base font-black text-white truncate drop-shadow">${escapeHtml(cell.player)}</span>
+                  ` : `
+                    <span class="text-xs sm:text-sm font-bold text-sky-300/75 flex items-center gap-1">
+                      <i class="fa-solid fa-plus text-[10px]"></i>
+                      <span>${isAdmin ? '空位（點擊設定）' : '點擊報名此席位'}</span>
+                    </span>
+                  `}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${hasPlayer && !isAdmin ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/30 font-bold">修改</span>' : ''}
+                  ${isAdmin ? `
+                    <button type="button" onclick="event.stopPropagation(); openAdminRowModal(${rIdx})" title="編輯此列盾弓/盾矛配置"
+                      class="text-[10px] px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 font-bold">
+                      <i class="fa-solid fa-sliders"></i> 改配置
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- 中段：盾弓組 / 盾矛組雙配置需求 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                <div class="bg-sky-950/70 border border-sky-500/25 rounded-lg px-2 py-1 flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1 py-0.5 rounded bg-sky-500/25 text-sky-300 font-black text-[10px] shrink-0">盾弓</span>
+                  <span class="font-black text-emerald-300 shrink-0">${escapeHtml(row.bowHero)}</span>
+                  <span class="text-sky-200/90 truncate">${escapeHtml(row.bowTroop)}</span>
+                  ${bowRatioBadge}
+                </div>
+                <div class="bg-amber-950/35 border border-amber-500/25 rounded-lg px-2 py-1 flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1 py-0.5 rounded bg-amber-500/25 text-amber-300 font-black text-[10px] shrink-0">盾矛</span>
+                  <span class="font-black text-emerald-300 shrink-0">${escapeHtml(row.spearHero)}</span>
+                  <span class="text-amber-100/90 truncate">${escapeHtml(row.spearTroop)}</span>
+                  ${spearRatioBadge}
+                </div>
+              </div>
+
+              <!-- 下段：專屬任務指令（直接展開，手機閱讀超清楚） -->
+              ${hasTask ? `
+                <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-amber-950/50 border border-amber-400/40 text-xs text-amber-100 flex items-start gap-1.5">
+                  <i class="fa-solid fa-scroll text-amber-300 mt-0.5 shrink-0"></i>
+                  <span class="leading-snug whitespace-pre-wrap break-words">${escapeHtml(cell.task)}</span>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="frost-panel rounded-2xl overflow-hidden flex flex-col border ${query && st.matchCount > 0 ? 'border-amber-400/80 shadow-lg shadow-amber-500/15' : 'border-sky-500/30'}">
+            <!-- 隊伍卡片標題列 -->
+            <div class="px-3.5 py-2.5 bg-gradient-to-r from-[#16375e] to-[#0f2744] border-b border-sky-400/35 flex items-center justify-between gap-2 ${isAdmin ? 'cursor-pointer hover:brightness-110' : ''}"
+                 ${isAdmin ? `onclick="openAdminColModal(${cIdx})"` : ''}>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-sky-300">
+                  <i class="fa-solid fa-location-dot text-sky-400 text-[11px] shrink-0"></i>
+                  <span class="truncate">${escapeHtml(col.location)}</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-amber-300 flex items-center gap-1.5 mt-0.5 truncate">
+                  <i class="fa-solid fa-crown text-xs text-amber-400 shrink-0"></i>
+                  <span class="truncate">${escapeHtml(col.leader)}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-black px-2 py-1 rounded-lg bg-slate-950/75 border border-sky-400/30 text-sky-200">
+                  ${st.filledCount} / ${st.openCount} 席
+                </span>
+                ${isAdmin ? `
+                  <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xs" title="編輯隊長與位置">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- 隊伍席位列表 -->
+            <div class="p-2.5 space-y-2 flex-1">
+              ${slotsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      cardsGrid.innerHTML = cardsHtml;
     }
 
     // 渲染兵工廠專屬「候補欄位」
@@ -1986,7 +2337,13 @@
     // ============================================================================
     // 5. 任務提示框互動 (Hover + 手機點擊)
     // ============================================================================
-    function showTaskTooltip(e, kind, idxA, idxB) {
+    function isFinePointerDevice() {
+      return window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    }
+
+    function showTaskTooltip(e, kind, idxA, idxB, forceShow = false) {
+      if (!forceShow && !isFinePointerDevice()) return;
+
       const ev = getActiveEventObj();
       const session = getActiveSessionObj();
       let cell = null;
@@ -2013,6 +2370,7 @@
     }
 
     function moveTaskTooltip(e) {
+      if (!isFinePointerDevice()) return;
       const tooltip = document.getElementById('taskTooltip');
       if (!tooltip.classList.contains('hidden')) {
         positionTooltip(e.clientX, e.clientY);
@@ -2030,22 +2388,26 @@
         return;
       }
       const rect = e.currentTarget.getBoundingClientRect();
-      showTaskTooltip({ clientX: rect.left, clientY: rect.bottom + 8 }, kind, idxA, idxB);
+      showTaskTooltip({ clientX: rect.left, clientY: rect.bottom + 8 }, kind, idxA, idxB, true);
     }
 
     function positionTooltip(x, y) {
       const tooltip = document.getElementById('taskTooltip');
-      const pad = 14;
+      const pad = 12;
       const rect = tooltip.getBoundingClientRect();
       let left = x + pad;
       let top = y + pad;
 
       if (left + rect.width > window.innerWidth - 12) {
-        left = Math.max(12, x - rect.width - pad);
+        left = Math.max(12, window.innerWidth - rect.width - 12);
       }
+      if (left < 12) left = 12;
+
       if (top + rect.height > window.innerHeight - 12) {
         top = Math.max(12, y - rect.height - pad);
       }
+      if (top < 12) top = 12;
+
       tooltip.style.left = `${left}px`;
       tooltip.style.top = `${top}px`;
     }
@@ -2055,6 +2417,8 @@
         hideTaskTooltip();
       }
     });
+
+    window.addEventListener('scroll', hideTaskTooltip, true);
 
     // ============================================================================
     // 6. 角色切換與權限控制
@@ -2109,6 +2473,7 @@
     // ============================================================================
     function selectEvent(key) {
       state.activeEventKey = key;
+      state.activeMobileTeamIdx = 'all';
       hideTaskTooltip();
       renderAll();
     }
@@ -2117,6 +2482,7 @@
       const ev = getActiveEventObj();
       if (ev.sessions[sessionId]) {
         ev.activeSessionId = sessionId;
+        state.activeMobileTeamIdx = 'all';
         saveLocalState();
         renderAll();
       }
@@ -2958,11 +3324,33 @@ function doPost(e) {
       openModal('cloudSetupModal');
     }
 
+    async function copyTextSafe(textarea, successMsg, tone = 'sky') {
+      const text = textarea.value;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg, tone);
+          return;
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      textarea.focus();
+      textarea.select();
+      try {
+        textarea.setSelectionRange(0, text.length);
+      } catch (e) { }
+      const ok = document.execCommand('copy');
+      if (ok) {
+        showToast(successMsg, tone);
+      } else {
+        showToast('請長按文字框手動複製內容', 'amber');
+      }
+    }
+
     function copyGasBackendCode() {
       const textarea = document.getElementById('gasCodePreview');
-      textarea.select();
-      document.execCommand('copy');
-      showToast('已複製 Google Apps Script 程式碼！', 'amber');
+      copyTextSafe(textarea, '已複製 Google Apps Script 程式碼！', 'amber');
     }
 
     async function saveAndConnectGasUrl() {
@@ -3030,9 +3418,7 @@ function doPost(e) {
 
     function copyExportText() {
       const textarea = document.getElementById('exportTextArea');
-      textarea.select();
-      document.execCommand('copy');
-      showToast('已複製戰術名單，可直接貼上遊戲頻道或群組！');
+      copyTextSafe(textarea, '已複製戰術名單，可直接貼上遊戲頻道或群組！', 'sky');
     }
 
     function downloadJsonBackup() {
@@ -3076,14 +3462,25 @@ function doPost(e) {
     }
 
     // ============================================================================
-    // 14. 通用工具函式 (Modal / Toast / Escape)
+    // 14. 通用工具函式 (Modal / Toast / Escape / 響應式監聽)
     // ============================================================================
+    function syncBodyModalLock() {
+      const anyOpen = Array.from(document.querySelectorAll('[id$="Modal"]')).some(m => !m.classList.contains('hidden'));
+      document.body.classList.toggle('modal-open', anyOpen);
+    }
+
     function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      syncBodyModalLock();
     }
 
     function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      syncBodyModalLock();
     }
 
     function showConfirmDialog(title, msg, onConfirm) {
@@ -3104,17 +3501,17 @@ function doPost(e) {
       const iconEl = document.getElementById('toastIcon');
 
       msgEl.textContent = message;
-      banner.className = 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border text-white text-xs sm:text-sm font-bold shadow-2xl flex items-center gap-2 transition-all ';
+      banner.className = 'fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border text-white text-xs sm:text-sm font-bold shadow-2xl flex items-center gap-2 transition-all ';
 
       if (tone === 'amber') {
         banner.classList.add('border-amber-400');
-        iconEl.className = 'fa-solid fa-crown text-amber-400';
+        iconEl.className = 'fa-solid fa-crown text-amber-400 shrink-0';
       } else if (tone === 'rose') {
         banner.classList.add('border-rose-400');
-        iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
+        iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400 shrink-0';
       } else {
         banner.classList.add('border-sky-400');
-        iconEl.className = 'fa-solid fa-circle-check text-sky-400';
+        iconEl.className = 'fa-solid fa-circle-check text-sky-400 shrink-0';
       }
 
       banner.classList.remove('hidden');
@@ -3133,6 +3530,37 @@ function doPost(e) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
+    // 點擊彈窗背景遮罩關閉 / 按 ESC 關閉彈窗
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.id && e.target.id.endsWith('Modal')) {
+        closeModal(e.target.id);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openModals = Array.from(document.querySelectorAll('[id$="Modal"]')).filter(m => !m.classList.contains('hidden'));
+        if (openModals.length > 0) {
+          closeModal(openModals[openModals.length - 1].id);
+        }
+      }
+    });
+
+    // 視窗尺寸改變時自動調整預設檢視模式（若使用者尚未手動切換）
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!state.userSelectedViewMode) {
+          const desired = window.innerWidth < 768 ? 'cards' : 'table';
+          if (state.viewMode !== desired) {
+            state.viewMode = desired;
+            renderViewModeUI();
+          }
+        }
+      }, 150);
+    });
 
     // 初始化啟動
     window.addEventListener('DOMContentLoaded', () => {
