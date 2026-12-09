@@ -578,6 +578,21 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-sky-400/50 text-white font-bold focus:outline-none focus:ring-2 focus:ring-sky-400" />
         </div>
 
+        <!-- 玩家自選兵種等級（盾 / 矛 / 弓：火8~火10 + T10~T12） -->
+        <div class="rounded-xl p-3 bg-slate-950/75 border border-sky-500/25 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-sky-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-shield-halved text-amber-400"></i> 玩家自選兵種等級（選填）：
+            </span>
+            <button type="button" onclick="clearModalTroopLevels('player')"
+              class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold transition">
+              清除選擇
+            </button>
+          </div>
+          <div id="pModalTroopPicker" class="space-y-2"></div>
+          <div id="pModalTroopPreview" class="text-[11px] text-sky-300/80 bg-slate-900/80 rounded-lg px-2.5 py-1.5 border border-sky-500/20"></div>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-2">
           <button onclick="clearPlayerSlotFromModal()"
             class="px-3.5 py-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 border border-rose-500/30 text-xs font-bold mr-auto">
@@ -655,6 +670,21 @@
           <label class="block text-xs font-bold text-sky-200 mb-1">玩家名稱（可由管理員直接指定或修改）：</label>
           <input type="text" id="aModalPlayerInput" maxlength="24" placeholder="留空表示尚無人報名"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-sky-500/40 text-white font-bold focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <!-- 玩家兵種等級標記（管理員可檢視或代選） -->
+        <div class="rounded-xl p-3 bg-slate-950/75 border border-amber-400/25 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-shield-halved text-amber-400"></i> 玩家兵種等級（選填）：
+            </span>
+            <button type="button" onclick="clearModalTroopLevels('admin')"
+              class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 font-bold transition">
+              清除選擇
+            </button>
+          </div>
+          <div id="aModalTroopPicker" class="space-y-2"></div>
+          <div id="aModalTroopPreview" class="text-[11px] text-sky-300/80 bg-slate-900/80 rounded-lg px-2.5 py-1.5 border border-amber-400/20"></div>
         </div>
 
         <!-- 專屬任務指令 -->
@@ -2128,15 +2158,20 @@
             ? `<span class="text-[10px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold shrink-0">${escapeHtml(row.spearRatio)}</span>`
             : '';
 
+          const parsedPlayerBadge = hasPlayer ? parseFurnaceAndTroops(cell.furnaceLabel, cell.troopLevels) : null;
+          const hasTroopDetails = !!(parsedPlayerBadge && formatTroopLevelsText(parsedPlayerBadge.troops));
+          const cardInlineBadge = hasPlayer && !hasTroopDetails ? renderFurnaceBadge(cell.furnaceLabel, cell.troopLevels, false) : '';
+          const cardFullBadge = hasPlayer && hasTroopDetails ? renderFurnaceBadge(cell.furnaceLabel, cell.troopLevels, false) : '';
+
           return `
             <div onclick="handleGridCellClick(${rIdx}, ${cIdx})" class="${slotCardClass}">
               <!-- 上半：順位、玩家名稱與操作狀態 -->
-              <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center justify-between gap-2 ${cardFullBadge ? 'mb-1.5' : 'mb-2'}">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-1.5 py-0.5 rounded-md bg-slate-950/80 border border-sky-500/35 text-sky-300 text-[11px] font-black shrink-0">#${rIdx + 1}</span>
                   ${hasPlayer ? `
                     <span class="text-sm sm:text-base font-black text-white truncate drop-shadow">${escapeHtml(cell.player)}</span>
-                    ${renderFurnaceBadge(cell.furnaceLabel)}
+                    ${cardInlineBadge}
                   ` : `
                     <span class="text-xs sm:text-sm font-bold text-sky-300/75 flex items-center gap-1">
                       <i class="fa-solid fa-plus text-[10px]"></i>
@@ -2154,6 +2189,7 @@
                   ` : ''}
                 </div>
               </div>
+              ${cardFullBadge ? `<div class="mb-2 flex flex-wrap items-center gap-1">${cardFullBadge}</div>` : ''}
 
               <!-- 中段：盾弓組 / 盾矛組雙配置需求 -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
@@ -2293,17 +2329,29 @@
             </div>
           `;
         } else if (hasPlayer) {
+          const parsedSubBadge = parseFurnaceAndTroops(sub.furnaceLabel, sub.troopLevels);
+          const subHasTroops = !!formatTroopLevelsText(parsedSubBadge.troops);
+          const subBadgeHtml = renderFurnaceBadge(sub.furnaceLabel, sub.troopLevels, true);
           innerContent = `
             <div class="flex items-center justify-between text-[11px] text-amber-300/90">
               <span class="font-bold">候補 #${idx + 1}</span>
               ${taskBadge}
             </div>
-            <div class="flex items-center justify-center gap-1 my-auto max-w-full">
-              <span class="font-black text-xs sm:text-sm text-white truncate">
-                ${escapeHtml(sub.player)}
-              </span>
-              ${renderFurnaceBadge(sub.furnaceLabel, true)}
-            </div>
+            ${subHasTroops ? `
+              <div class="flex flex-col items-center justify-center gap-1 my-auto max-w-full pt-1">
+                <span class="font-black text-xs sm:text-sm text-white truncate max-w-full">
+                  ${escapeHtml(sub.player)}
+                </span>
+                ${subBadgeHtml}
+              </div>
+            ` : `
+              <div class="flex items-center justify-center gap-1 my-auto max-w-full">
+                <span class="font-black text-xs sm:text-sm text-white truncate">
+                  ${escapeHtml(sub.player)}
+                </span>
+                ${subBadgeHtml}
+              </div>
+            `}
           `;
         } else {
           innerContent = `
@@ -2328,11 +2376,120 @@
       }).join('');
     }
 
-    function renderFurnaceBadge(furnaceLabel, compact = false) {
-      const label = furnaceLabel ? String(furnaceLabel).trim() : '';
-      if (!label) return '';
+    const PLAYER_TROOP_TYPES = [
+      { key: 'shield', label: '盾', badgeClass: 'bg-sky-500/25 text-sky-300 border-sky-400/45' },
+      { key: 'spear', label: '矛', badgeClass: 'bg-amber-500/25 text-amber-300 border-amber-400/45' },
+      { key: 'bow', label: '弓', badgeClass: 'bg-emerald-500/25 text-emerald-300 border-emerald-400/45' }
+    ];
+    const PLAYER_FC_OPTIONS = ['火8', '火9', '火10'];
+    const PLAYER_TIER_OPTIONS = ['T10', 'T11', 'T12'];
+
+    function createEmptyTroopLevels() {
+      return {
+        shield: { fc: '', tier: '' },
+        spear: { fc: '', tier: '' },
+        bow: { fc: '', tier: '' }
+      };
+    }
+
+    function normalizeTroopLevelsObj(troopLevels) {
+      const res = createEmptyTroopLevels();
+      if (!troopLevels || typeof troopLevels !== 'object') return res;
+      PLAYER_TROOP_TYPES.forEach(({ key }) => {
+        const item = troopLevels[key];
+        if (item && typeof item === 'object') {
+          if (PLAYER_FC_OPTIONS.includes(item.fc)) res[key].fc = item.fc;
+          if (PLAYER_TIER_OPTIONS.includes(item.tier)) res[key].tier = item.tier;
+        }
+      });
+      return res;
+    }
+
+    function formatTroopLevelsText(troopLevels) {
+      const normalized = normalizeTroopLevelsObj(troopLevels);
+      const parts = [];
+      PLAYER_TROOP_TYPES.forEach(({ key, label }) => {
+        const { fc, tier } = normalized[key];
+        if (fc && tier) {
+          parts.push(`${label} ${fc}/${tier}`);
+        } else if (fc) {
+          parts.push(`${label} ${fc}`);
+        } else if (tier) {
+          parts.push(`${label} ${tier}`);
+        }
+      });
+      return parts.join(' ; ');
+    }
+
+    function composeFurnaceLabel(baseFurnace, troopLevels) {
+      const base = baseFurnace ? String(baseFurnace).trim() : '';
+      const troopText = formatTroopLevelsText(troopLevels);
+      if (base && troopText) return `${base} · ${troopText}`;
+      if (base) return base;
+      if (troopText) return troopText;
+      return '';
+    }
+
+    function parseFurnaceAndTroops(furnaceLabel, troopLevelsObj) {
+      const raw = furnaceLabel ? String(furnaceLabel).trim() : '';
+      let baseFurnace = '';
+      let troopPart = '';
+
+      if (raw.includes(' · ')) {
+        const idx = raw.indexOf(' · ');
+        baseFurnace = raw.slice(0, idx).trim();
+        troopPart = raw.slice(idx + 3).trim();
+      } else if (/^(盾|矛|弓)\s*(火(?:8|9|10)|T(?:10|11|12))/.test(raw)) {
+        troopPart = raw;
+      } else {
+        baseFurnace = raw;
+      }
+
+      const troops = createEmptyTroopLevels();
+      if (troopPart) {
+        const keyMap = { '盾': 'shield', '矛': 'spear', '弓': 'bow' };
+        troopPart.split(';').forEach(seg => {
+          const s = seg.trim();
+          const m = s.match(/^(盾|矛|弓)\s*(.+)$/);
+          if (!m) return;
+          const tKey = keyMap[m[1]];
+          const tokens = m[2].trim().split('/').map(x => x.trim());
+          tokens.forEach(tok => {
+            if (PLAYER_FC_OPTIONS.includes(tok)) troops[tKey].fc = tok;
+            if (PLAYER_TIER_OPTIONS.includes(tok)) troops[tKey].tier = tok;
+          });
+        });
+      }
+
+      if (troopLevelsObj && typeof troopLevelsObj === 'object') {
+        const norm = normalizeTroopLevelsObj(troopLevelsObj);
+        PLAYER_TROOP_TYPES.forEach(({ key }) => {
+          if (!troops[key].fc && norm[key].fc) troops[key].fc = norm[key].fc;
+          if (!troops[key].tier && norm[key].tier) troops[key].tier = norm[key].tier;
+        });
+      }
+
+      return { baseFurnace, troops };
+    }
+
+    function renderFurnaceBadge(furnaceLabel, troopLevelsObj = null, compact = false) {
+      const { baseFurnace, troops } = parseFurnaceAndTroops(furnaceLabel, troopLevelsObj);
+      const troopText = formatTroopLevelsText(troops);
+      if (!baseFurnace && !troopText) return '';
+
       const sizeClass = compact ? 'text-[10px] px-1.5 py-0.5' : 'text-[10px] sm:text-[11px] px-1.5 py-0.5';
-      return `<span class="inline-flex items-center gap-0.5 ${sizeClass} rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black leading-none shrink-0 shadow-sm"><i class="fa-solid fa-fire text-[9px] text-orange-400"></i>${escapeHtml(label)}</span>`;
+
+      if (baseFurnace && !troopText) {
+        return `<span class="inline-flex items-center gap-0.5 ${sizeClass} rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black leading-none shrink-0 shadow-sm"><i class="fa-solid fa-fire text-[9px] text-orange-400"></i>${escapeHtml(baseFurnace)}</span>`;
+      }
+
+      const baseHtml = baseFurnace
+        ? `<span class="inline-flex items-center gap-0.5 text-amber-300 font-black shrink-0"><i class="fa-solid fa-fire text-[9px] text-orange-400"></i>${escapeHtml(baseFurnace)}</span><span class="text-amber-400/75 font-black">·</span>`
+        : '';
+
+      const troopHtml = `<span class="text-sky-200 font-bold break-words">${escapeHtml(troopText)}</span>`;
+      const alignClass = compact ? 'justify-center text-center' : 'justify-start';
+      return `<span class="inline-flex items-center flex-wrap ${alignClass} gap-x-1 gap-y-0.5 ${sizeClass} rounded-md bg-amber-500/15 border border-amber-400/45 leading-snug shadow-sm max-w-full">${baseHtml}${troopHtml}</span>`;
     }
 
     function renderCellInner(cell, kind, rIdx, cIdx, isAdmin, hasPlayer, hasTask) {
@@ -2355,13 +2512,30 @@
         : '';
 
       if (hasPlayer) {
+        const parsed = parseFurnaceAndTroops(cell.furnaceLabel, cell.troopLevels);
+        const hasTroops = !!formatTroopLevelsText(parsed.troops);
+        const badgeHtml = renderFurnaceBadge(cell.furnaceLabel, cell.troopLevels, true);
+
+        if (hasTroops) {
+          return `
+            ${taskBadge}
+            <div class="flex flex-col items-center justify-center gap-1 h-full px-1 py-0.5 max-w-full">
+              <span class="text-xs sm:text-sm font-black text-white truncate max-w-[135px] drop-shadow">
+                ${escapeHtml(cell.player)}
+              </span>
+              ${badgeHtml}
+            </div>
+            ${isAdmin ? '<span class="absolute bottom-1 right-1.5 text-[9px] text-sky-400/60"><i class="fa-solid fa-grip-vertical"></i></span>' : ''}
+          `;
+        }
+
         return `
           ${taskBadge}
           <div class="flex items-center justify-center gap-1 h-full px-1 max-w-full">
             <span class="text-xs sm:text-sm font-black text-white truncate max-w-[115px] drop-shadow">
               ${escapeHtml(cell.player)}
             </span>
-            ${renderFurnaceBadge(cell.furnaceLabel, true)}
+            ${badgeHtml}
           </div>
           ${isAdmin ? '<span class="absolute bottom-1 right-1.5 text-[9px] text-sky-400/60"><i class="fa-solid fa-grip-vertical"></i></span>' : ''}
         `;
@@ -2570,12 +2744,14 @@
           newSessionObj.cells[k].player = '';
           newSessionObj.cells[k].fid = '';
           newSessionObj.cells[k].furnaceLabel = '';
+          newSessionObj.cells[k].troopLevels = createEmptyTroopLevels();
         });
         if (newSessionObj.substitutes) {
           newSessionObj.substitutes.forEach(s => {
             s.player = '';
             s.fid = '';
             s.furnaceLabel = '';
+            s.troopLevels = createEmptyTroopLevels();
           });
         }
       } else {
@@ -2690,12 +2866,88 @@
       statusEl.innerHTML = htmlMsg;
     }
 
+    function renderModalTroopPicker(mode) {
+      const isAdminMode = mode === 'admin';
+      const container = document.getElementById(isAdminMode ? 'aModalTroopPicker' : 'pModalTroopPicker');
+      const previewEl = document.getElementById(isAdminMode ? 'aModalTroopPreview' : 'pModalTroopPreview');
+      if (!container || !state.editingTarget) return;
+
+      const troops = normalizeTroopLevelsObj(state.editingTarget.troopLevels);
+      state.editingTarget.troopLevels = troops;
+
+      container.innerHTML = PLAYER_TROOP_TYPES.map(({ key, label, badgeClass }) => {
+        const cur = troops[key];
+        const fcBtns = PLAYER_FC_OPTIONS.map(opt => {
+          const active = cur.fc === opt;
+          return `
+            <button type="button" onclick="toggleModalTroopOption('${mode}', '${key}', 'fc', '${opt}')"
+              class="px-2 py-1 rounded-lg text-[11px] font-black border transition active:scale-95 ${active
+              ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
+              : 'bg-slate-900/90 text-amber-200/80 border-amber-500/30 hover:border-amber-400/70'
+            }">
+              ${opt}
+            </button>
+          `;
+        }).join('');
+
+        const tierBtns = PLAYER_TIER_OPTIONS.map(opt => {
+          const active = cur.tier === opt;
+          return `
+            <button type="button" onclick="toggleModalTroopOption('${mode}', '${key}', 'tier', '${opt}')"
+              class="px-2 py-1 rounded-lg text-[11px] font-black border transition active:scale-95 ${active
+              ? 'bg-sky-400 text-slate-950 border-sky-200 shadow'
+              : 'bg-slate-900/90 text-sky-200/80 border-sky-500/30 hover:border-sky-400/70'
+            }">
+              ${opt}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="flex items-center gap-1.5 flex-wrap bg-slate-900/65 px-2 py-1.5 rounded-xl border border-sky-500/20">
+            <span class="w-6 h-6 rounded-md border ${badgeClass} text-xs font-black inline-flex items-center justify-center shrink-0">${label}</span>
+            <div class="flex items-center gap-1">${fcBtns}</div>
+            <span class="text-sky-500/60 font-bold text-xs px-0.5">/</span>
+            <div class="flex items-center gap-1">${tierBtns}</div>
+          </div>
+        `;
+      }).join('');
+
+      if (previewEl) {
+        const composed = composeFurnaceLabel(state.editingTarget.baseFurnace, troops);
+        state.editingTarget.furnaceLabel = composed;
+        if (composed) {
+          previewEl.innerHTML = `<span class="text-sky-400 font-bold mr-1.5">徽章預覽：</span>${renderFurnaceBadge(composed, troops, false)}`;
+        } else {
+          previewEl.innerHTML = `<span class="text-sky-400/70">尚未選擇（選填，點選上方按鈕可標記盾/矛/弓火晶與兵階，再點一次可取消）</span>`;
+        }
+      }
+    }
+
+    function toggleModalTroopOption(mode, troopKey, field, value) {
+      if (!state.editingTarget) return;
+      const troops = normalizeTroopLevelsObj(state.editingTarget.troopLevels);
+      troops[troopKey][field] = (troops[troopKey][field] === value) ? '' : value;
+      state.editingTarget.troopLevels = troops;
+      state.editingTarget.furnaceLabel = composeFurnaceLabel(state.editingTarget.baseFurnace, troops);
+      renderModalTroopPicker(mode);
+    }
+
+    function clearModalTroopLevels(mode) {
+      if (!state.editingTarget) return;
+      state.editingTarget.troopLevels = createEmptyTroopLevels();
+      state.editingTarget.furnaceLabel = composeFurnaceLabel(state.editingTarget.baseFurnace, state.editingTarget.troopLevels);
+      renderModalTroopPicker(mode);
+    }
+
     function handleFidInputChange(mode, val) {
       const cleaned = val.trim();
       if (!cleaned && state.editingTarget) {
         state.editingTarget.fid = '';
-        state.editingTarget.furnaceLabel = '';
+        state.editingTarget.baseFurnace = '';
+        state.editingTarget.furnaceLabel = composeFurnaceLabel('', state.editingTarget.troopLevels);
         setFidStatusUI(mode, 'info', '');
+        renderModalTroopPicker(mode);
       }
     }
 
@@ -2748,7 +3000,9 @@
 
           if (state.editingTarget) {
             state.editingTarget.fid = resolvedFid;
-            state.editingTarget.furnaceLabel = furnaceLabel;
+            state.editingTarget.baseFurnace = furnaceLabel;
+            state.editingTarget.furnaceLabel = composeFurnaceLabel(furnaceLabel, state.editingTarget.troopLevels);
+            renderModalTroopPicker(mode);
           }
 
           const metaParts = [];
@@ -2788,15 +3042,19 @@
 
     function openSlotInteractionModal(cell, teamLabel, specHtml) {
       const existingFid = (cell && cell.fid) ? String(cell.fid).trim() : '';
-      const existingFurnace = (cell && cell.furnaceLabel) ? String(cell.furnaceLabel).trim() : '';
+      const parsed = parseFurnaceAndTroops(cell && cell.furnaceLabel, cell && cell.troopLevels);
+      const existingBaseFurnace = parsed.baseFurnace;
+      const existingTroops = parsed.troops;
 
       if (state.editingTarget) {
         state.editingTarget.fid = existingFid;
-        state.editingTarget.furnaceLabel = existingFurnace;
+        state.editingTarget.baseFurnace = existingBaseFurnace;
+        state.editingTarget.troopLevels = existingTroops;
+        state.editingTarget.furnaceLabel = composeFurnaceLabel(existingBaseFurnace, existingTroops);
       }
 
       const existingInfoHtml = existingFid
-        ? `<i class="fa-solid fa-link mr-1 text-sky-400"></i>目前已綁定 FID：<strong class="text-white font-mono">${escapeHtml(existingFid)}</strong>${existingFurnace ? ` <span class="text-sky-500/70">｜</span> 火晶：<strong class="text-amber-300">${escapeHtml(existingFurnace)}</strong>` : ''}`
+        ? `<i class="fa-solid fa-link mr-1 text-sky-400"></i>目前已綁定 FID：<strong class="text-white font-mono">${escapeHtml(existingFid)}</strong>${existingBaseFurnace ? ` <span class="text-sky-500/70">｜</span> 火晶：<strong class="text-amber-300">${escapeHtml(existingBaseFurnace)}</strong>` : ''}`
         : '';
 
       if (state.role === 'player') {
@@ -2821,6 +3079,7 @@
 
         const input = document.getElementById('pModalNameInput');
         input.value = cell.player || '';
+        renderModalTroopPicker('player');
         openModal('playerSignupModal');
         if (isFinePointerDevice()) {
           setTimeout(() => (existingFid || cell.player ? input : document.getElementById('pModalFidInput')).focus(), 80);
@@ -2833,6 +3092,7 @@
         setFidStatusUI('admin', 'info', existingInfoHtml);
         document.getElementById('aModalPlayerInput').value = cell.player || '';
         document.getElementById('aModalTaskInput').value = cell.task || '';
+        renderModalTroopPicker('admin');
         openModal('adminCellModal');
       }
     }
@@ -2855,11 +3115,13 @@
       const ev = getActiveEventObj();
       const newName = document.getElementById('pModalNameInput').value.trim();
       const finalFid = newName ? (state.editingTarget?.fid || '') : '';
-      const finalFurnaceLabel = newName ? (state.editingTarget?.furnaceLabel || '') : '';
+      const finalTroopLevels = newName ? normalizeTroopLevelsObj(state.editingTarget?.troopLevels) : createEmptyTroopLevels();
+      const finalFurnaceLabel = newName ? composeFurnaceLabel(state.editingTarget?.baseFurnace || '', finalTroopLevels) : '';
 
       cell.player = newName;
       cell.fid = finalFid;
       cell.furnaceLabel = finalFurnaceLabel;
+      cell.troopLevels = finalTroopLevels;
 
       const targetInfo = state.editingTarget.type === 'grid'
         ? { type: 'grid', r: state.editingTarget.r, c: state.editingTarget.c }
@@ -2877,7 +3139,8 @@
         target: targetInfo,
         player: newName,
         fid: finalFid,
-        furnaceLabel: finalFurnaceLabel
+        furnaceLabel: finalFurnaceLabel,
+        troopLevels: finalTroopLevels
       });
 
       if (ok) {
@@ -2890,9 +3153,12 @@
       document.getElementById('pModalNameInput').value = '';
       if (state.editingTarget) {
         state.editingTarget.fid = '';
+        state.editingTarget.baseFurnace = '';
         state.editingTarget.furnaceLabel = '';
+        state.editingTarget.troopLevels = createEmptyTroopLevels();
       }
       setFidStatusUI('player', 'info', '');
+      renderModalTroopPicker('player');
       savePlayerSignup();
     }
 
@@ -2903,10 +3169,12 @@
 
       const ev = getActiveEventObj();
       const newName = document.getElementById('aModalPlayerInput').value.trim();
+      const finalTroopLevels = newName ? normalizeTroopLevelsObj(state.editingTarget?.troopLevels) : createEmptyTroopLevels();
       cell.open = document.getElementById('aModalOpenToggle').checked;
       cell.player = newName;
       cell.fid = newName ? (state.editingTarget?.fid || '') : '';
-      cell.furnaceLabel = newName ? (state.editingTarget?.furnaceLabel || '') : '';
+      cell.furnaceLabel = newName ? composeFurnaceLabel(state.editingTarget?.baseFurnace || '', finalTroopLevels) : '';
+      cell.troopLevels = finalTroopLevels;
       cell.task = document.getElementById('aModalTaskInput').value.trim();
 
       closeModal('adminCellModal');
@@ -3343,6 +3611,10 @@
       cellA.furnaceLabel = cellB.furnaceLabel || '';
       cellB.furnaceLabel = tempFurnace;
 
+      const tempTroops = cellA.troopLevels || createEmptyTroopLevels();
+      cellA.troopLevels = cellB.troopLevels || createEmptyTroopLevels();
+      cellB.troopLevels = tempTroops;
+
       if (includeTask) {
         const tempTask = cellA.task;
         cellA.task = cellB.task;
@@ -3402,12 +3674,14 @@
             session.cells[k].player = '';
             session.cells[k].fid = '';
             session.cells[k].furnaceLabel = '';
+            session.cells[k].troopLevels = createEmptyTroopLevels();
           });
           if (session.substitutes) {
             session.substitutes.forEach(s => {
               s.player = '';
               s.fid = '';
               s.furnaceLabel = '';
+              s.troopLevels = createEmptyTroopLevels();
             });
           }
           renderSessionSelectorAndMeta();
@@ -3507,11 +3781,17 @@ function doPost(e) {
           const cellKey = payload.target.r + '_' + payload.target.c;
           if (session.cells[cellKey] && session.cells[cellKey].open) {
             session.cells[cellKey].player = payload.player;
+            session.cells[cellKey].fid = payload.fid || '';
+            session.cells[cellKey].furnaceLabel = payload.furnaceLabel || '';
+            if (payload.troopLevels) session.cells[cellKey].troopLevels = payload.troopLevels;
           }
         } else if (payload.target.type === 'sub' && session.substitutes) {
           const sub = session.substitutes[payload.target.idx];
           if (sub && sub.open) {
             sub.player = payload.player;
+            sub.fid = payload.fid || '';
+            sub.furnaceLabel = payload.furnaceLabel || '';
+            if (payload.troopLevels) sub.troopLevels = payload.troopLevels;
           }
         }
         writeState(state);
@@ -3616,10 +3896,11 @@ function doPost(e) {
           const cell = session.cells[`${rIdx}_${cIdx}`];
           if (!cell || !cell.open) return;
           const pName = cell.player && cell.player.trim() ? cell.player.trim() : '（待報名）';
+          const badgeNote = cell.player && cell.player.trim() && cell.furnaceLabel ? ` (${cell.furnaceLabel})` : '';
           const bowSpec = ev.hasRatio ? `盾弓:${row.bowHero}/${row.bowTroop}/${row.bowRatio}` : `盾弓:${row.bowHero}/${row.bowTroop}`;
           const spearSpec = ev.hasRatio ? `盾矛:${row.spearHero}/${row.spearTroop}/${row.spearRatio}` : `盾矛:${row.spearHero}/${row.spearTroop}`;
           const taskNote = cell.task && cell.task.trim() ? ` 📌[${cell.task.trim()}]` : '';
-          lines.push(`  • [${bowSpec} | ${spearSpec}] ➔ ${pName}${taskNote}`);
+          lines.push(`  • [${bowSpec} | ${spearSpec}] ➔ ${pName}${badgeNote}${taskNote}`);
         });
       });
 
@@ -3630,8 +3911,9 @@ function doPost(e) {
           session.substitutes.forEach((sub, idx) => {
             if (!sub.open) return;
             const pName = sub.player && sub.player.trim() ? sub.player.trim() : '（待報名）';
+            const badgeNote = sub.player && sub.player.trim() && sub.furnaceLabel ? ` (${sub.furnaceLabel})` : '';
             const taskNote = sub.task && sub.task.trim() ? ` 📌[${sub.task.trim()}]` : '';
-            lines.push(`  • 候補 #${idx + 1} ➔ ${pName}${taskNote}`);
+            lines.push(`  • 候補 #${idx + 1} ➔ ${pName}${badgeNote}${taskNote}`);
           });
         }
       }
