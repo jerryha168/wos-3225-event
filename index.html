@@ -550,9 +550,29 @@
           <p id="pModalTaskText" class="text-sm text-amber-100 whitespace-pre-wrap leading-relaxed"></p>
         </div>
 
+        <!-- 玩家數字 ID (FID) 快速帶入 -->
+        <div class="rounded-xl p-3 bg-sky-950/50 border border-sky-400/30 space-y-2">
+          <label for="pModalFidInput" class="block text-xs font-bold text-sky-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-id-card text-sky-400"></i> 玩家數字 ID（FID）快速帶入（選填）：
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="pModalFidInput" inputmode="numeric" pattern="[0-9]*" maxlength="20"
+              placeholder="輸入遊戲數字 ID，例如：535527981"
+              oninput="handleFidInputChange('player', this.value)"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); lookupPlayerByFid('player'); }"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-sky-500/40 text-white text-sm font-mono font-bold focus:outline-none focus:border-sky-400" />
+            <button type="button" id="pModalFidBtn" onclick="lookupPlayerByFid('player')"
+              class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs font-black shrink-0 flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>查詢帶入</span>
+            </button>
+          </div>
+          <div id="pModalFidStatus" class="hidden text-[11px] leading-relaxed rounded-lg px-2.5 py-1.5"></div>
+        </div>
+
         <!-- 玩家遊戲名稱輸入 -->
         <div>
-          <label class="block text-xs font-bold text-sky-200 mb-1.5">請輸入您的遊戲名稱（留空代表取消報名）：</label>
+          <label class="block text-xs font-bold text-sky-200 mb-1.5">請輸入您的遊戲名稱（可手動修改，留空代表取消報名）：</label>
           <input type="text" id="pModalNameInput" maxlength="24" placeholder="例如：[WOS] 寒霜戰神"
             onkeydown="if(event.key==='Enter') savePlayerSignup()"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-sky-400/50 text-white font-bold focus:outline-none focus:ring-2 focus:ring-sky-400" />
@@ -608,6 +628,26 @@
               class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500">
             </div>
           </label>
+        </div>
+
+        <!-- FID 查詢帶入（管理員代填排班） -->
+        <div class="rounded-xl p-3 bg-amber-950/25 border border-amber-400/30 space-y-2">
+          <label for="aModalFidInput" class="block text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-id-card text-amber-400"></i> FID 查詢帶入（選填，方便管理員代填）：
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="aModalFidInput" inputmode="numeric" pattern="[0-9]*" maxlength="20"
+              placeholder="輸入玩家數字 ID，例如：535527981"
+              oninput="handleFidInputChange('admin', this.value)"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); lookupPlayerByFid('admin'); }"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-amber-400/40 text-white text-sm font-mono font-bold focus:outline-none focus:border-amber-400" />
+            <button type="button" id="aModalFidBtn" onclick="lookupPlayerByFid('admin')"
+              class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-xs font-black shrink-0 flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>查詢帶入</span>
+            </button>
+          </div>
+          <div id="aModalFidStatus" class="hidden text-[11px] leading-relaxed rounded-lg px-2.5 py-1.5"></div>
         </div>
 
         <!-- 玩家名稱 -->
@@ -2092,10 +2132,11 @@
             <div onclick="handleGridCellClick(${rIdx}, ${cIdx})" class="${slotCardClass}">
               <!-- 上半：順位、玩家名稱與操作狀態 -->
               <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-1.5 py-0.5 rounded-md bg-slate-950/80 border border-sky-500/35 text-sky-300 text-[11px] font-black shrink-0">#${rIdx + 1}</span>
                   ${hasPlayer ? `
                     <span class="text-sm sm:text-base font-black text-white truncate drop-shadow">${escapeHtml(cell.player)}</span>
+                    ${renderFurnaceBadge(cell.furnaceLabel)}
                   ` : `
                     <span class="text-xs sm:text-sm font-bold text-sky-300/75 flex items-center gap-1">
                       <i class="fa-solid fa-plus text-[10px]"></i>
@@ -2257,8 +2298,11 @@
               <span class="font-bold">候補 #${idx + 1}</span>
               ${taskBadge}
             </div>
-            <div class="text-center font-black text-xs sm:text-sm text-white truncate my-auto">
-              ${escapeHtml(sub.player)}
+            <div class="flex items-center justify-center gap-1 my-auto max-w-full">
+              <span class="font-black text-xs sm:text-sm text-white truncate">
+                ${escapeHtml(sub.player)}
+              </span>
+              ${renderFurnaceBadge(sub.furnaceLabel, true)}
             </div>
           `;
         } else {
@@ -2284,6 +2328,13 @@
       }).join('');
     }
 
+    function renderFurnaceBadge(furnaceLabel, compact = false) {
+      const label = furnaceLabel ? String(furnaceLabel).trim() : '';
+      if (!label) return '';
+      const sizeClass = compact ? 'text-[10px] px-1.5 py-0.5' : 'text-[10px] sm:text-[11px] px-1.5 py-0.5';
+      return `<span class="inline-flex items-center gap-0.5 ${sizeClass} rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black leading-none shrink-0 shadow-sm"><i class="fa-solid fa-fire text-[9px] text-orange-400"></i>${escapeHtml(label)}</span>`;
+    }
+
     function renderCellInner(cell, kind, rIdx, cIdx, isAdmin, hasPlayer, hasTask) {
       if (!cell.open) {
         return `
@@ -2306,10 +2357,11 @@
       if (hasPlayer) {
         return `
           ${taskBadge}
-          <div class="flex items-center justify-center h-full px-1">
-            <span class="text-xs sm:text-sm font-black text-white truncate max-w-[125px] drop-shadow">
+          <div class="flex items-center justify-center gap-1 h-full px-1 max-w-full">
+            <span class="text-xs sm:text-sm font-black text-white truncate max-w-[115px] drop-shadow">
               ${escapeHtml(cell.player)}
             </span>
+            ${renderFurnaceBadge(cell.furnaceLabel, true)}
           </div>
           ${isAdmin ? '<span class="absolute bottom-1 right-1.5 text-[9px] text-sky-400/60"><i class="fa-solid fa-grip-vertical"></i></span>' : ''}
         `;
@@ -2516,9 +2568,15 @@
         newSessionObj.label = labelVal;
         Object.keys(newSessionObj.cells).forEach(k => {
           newSessionObj.cells[k].player = '';
+          newSessionObj.cells[k].fid = '';
+          newSessionObj.cells[k].furnaceLabel = '';
         });
         if (newSessionObj.substitutes) {
-          newSessionObj.substitutes.forEach(s => { s.player = ''; });
+          newSessionObj.substitutes.forEach(s => {
+            s.player = '';
+            s.fid = '';
+            s.furnaceLabel = '';
+          });
         }
       } else {
         newSessionObj = createSingleSessionTemplate(ev.key, dateVal, labelVal);
@@ -2614,7 +2672,133 @@
       openSlotInteractionModal(cell, '兵工廠 候補名單區', `<div>候補席位 #${idx + 1}（主力出缺時優先補位）</div>`);
     }
 
+    function setFidStatusUI(mode, tone, htmlMsg) {
+      const statusEl = document.getElementById(mode === 'admin' ? 'aModalFidStatus' : 'pModalFidStatus');
+      if (!statusEl) return;
+      if (!htmlMsg) {
+        statusEl.className = 'hidden text-[11px] leading-relaxed rounded-lg px-2.5 py-1.5';
+        statusEl.innerHTML = '';
+        return;
+      }
+      const toneMap = {
+        loading: 'bg-sky-950/80 border border-sky-400/40 text-sky-200',
+        success: 'bg-emerald-950/70 border border-emerald-400/45 text-emerald-200',
+        error: 'bg-rose-950/70 border border-rose-400/45 text-rose-200',
+        info: 'bg-slate-900/90 border border-sky-500/30 text-sky-300'
+      };
+      statusEl.className = `text-[11px] leading-relaxed rounded-lg px-2.5 py-1.5 ${toneMap[tone] || toneMap.info}`;
+      statusEl.innerHTML = htmlMsg;
+    }
+
+    function handleFidInputChange(mode, val) {
+      const cleaned = val.trim();
+      if (!cleaned && state.editingTarget) {
+        state.editingTarget.fid = '';
+        state.editingTarget.furnaceLabel = '';
+        setFidStatusUI(mode, 'info', '');
+      }
+    }
+
+    async function lookupPlayerByFid(mode) {
+      const isAdminMode = mode === 'admin';
+      const fidInput = document.getElementById(isAdminMode ? 'aModalFidInput' : 'pModalFidInput');
+      const nameInput = document.getElementById(isAdminMode ? 'aModalPlayerInput' : 'pModalNameInput');
+      const btn = document.getElementById(isAdminMode ? 'aModalFidBtn' : 'pModalFidBtn');
+
+      const rawFid = (fidInput ? fidInput.value : '').replace(/\s+/g, '');
+      if (!rawFid) {
+        setFidStatusUI(mode, 'error', '<i class="fa-solid fa-circle-exclamation mr-1"></i>請先輸入玩家數字 ID（FID）');
+        if (fidInput) fidInput.focus();
+        return;
+      }
+      if (!/^\d+$/.test(rawFid)) {
+        setFidStatusUI(mode, 'error', '<i class="fa-solid fa-circle-exclamation mr-1"></i>FID 僅接受純數字，請檢查後重試');
+        if (fidInput) fidInput.focus();
+        return;
+      }
+
+      const url = getGasUrl();
+      if (!url) {
+        setFidStatusUI(mode, 'error', '<i class="fa-solid fa-circle-exclamation mr-1"></i>尚未設定雲端同步網址，單機模式無法查詢 FID');
+        return;
+      }
+
+      const requestTarget = state.editingTarget;
+      const originalBtnHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('opacity-70', 'cursor-not-allowed');
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>查詢中</span>';
+      setFidStatusUI(mode, 'loading', '<i class="fa-solid fa-spinner fa-spin mr-1"></i>正在查詢玩家資料，請稍候...');
+
+      try {
+        const res = await fetch(`${url}?action=lookupPlayer&fid=${encodeURIComponent(rawFid)}`);
+        const data = await res.json();
+
+        // 若使用者已關閉彈窗或切換到其他格子，忽略逾期回傳
+        if (state.editingTarget !== requestTarget) return;
+
+        if (data && data.ok && data.player) {
+          const p = data.player;
+          const nickname = p.nickname ? String(p.nickname).trim() : '';
+          const resolvedFid = p.fid ? String(p.fid).trim() : rawFid;
+          const furnaceLabel = p.furnaceLabel ? String(p.furnaceLabel).trim() : '';
+
+          if (fidInput) fidInput.value = resolvedFid;
+          if (nameInput && nickname) nameInput.value = nickname;
+
+          if (state.editingTarget) {
+            state.editingTarget.fid = resolvedFid;
+            state.editingTarget.furnaceLabel = furnaceLabel;
+          }
+
+          const metaParts = [];
+          if (p.kid !== undefined && p.kid !== null && String(p.kid).trim() !== '') {
+            metaParts.push(`王國 <strong class="text-white">#${escapeHtml(p.kid)}</strong>`);
+          }
+          if (furnaceLabel) {
+            metaParts.push(`火晶 <strong class="text-amber-300">${escapeHtml(furnaceLabel)}</strong>`);
+          } else if (p.stoveLv !== undefined && p.stoveLv !== null && String(p.stoveLv).trim() !== '') {
+            metaParts.push(`熔爐 <strong class="text-amber-300">Lv.${escapeHtml(p.stoveLv)}</strong>`);
+          }
+          if (p.power !== undefined && p.power !== null && !isNaN(Number(p.power)) && Number(p.power) > 0) {
+            metaParts.push(`戰力 <strong class="text-sky-200">${Number(p.power).toLocaleString('en-US')}</strong>`);
+          }
+
+          const detailStr = metaParts.length > 0 ? `<div class="mt-0.5 text-emerald-100/90">${metaParts.join(' <span class="text-emerald-500/70">｜</span> ')}</div>` : '';
+          setFidStatusUI(
+            mode,
+            'success',
+            `<div><i class="fa-solid fa-circle-check mr-1 text-emerald-400"></i>已成功帶入玩家：<strong class="text-white">${escapeHtml(nickname || resolvedFid)}</strong></div>${detailStr}`
+          );
+        } else {
+          const errMsg = (data && data.error) ? data.error : '查無此玩家資料，請確認 FID 是否正確';
+          setFidStatusUI(mode, 'error', `<i class="fa-solid fa-circle-exclamation mr-1"></i>${escapeHtml(errMsg)}`);
+        }
+      } catch (err) {
+        console.error('FID 查詢失敗:', err);
+        if (state.editingTarget === requestTarget) {
+          setFidStatusUI(mode, 'error', '<i class="fa-solid fa-circle-exclamation mr-1"></i>查詢連線失敗，請檢查網路或稍後再試');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'cursor-not-allowed');
+        btn.innerHTML = originalBtnHtml;
+      }
+    }
+
     function openSlotInteractionModal(cell, teamLabel, specHtml) {
+      const existingFid = (cell && cell.fid) ? String(cell.fid).trim() : '';
+      const existingFurnace = (cell && cell.furnaceLabel) ? String(cell.furnaceLabel).trim() : '';
+
+      if (state.editingTarget) {
+        state.editingTarget.fid = existingFid;
+        state.editingTarget.furnaceLabel = existingFurnace;
+      }
+
+      const existingInfoHtml = existingFid
+        ? `<i class="fa-solid fa-link mr-1 text-sky-400"></i>目前已綁定 FID：<strong class="text-white font-mono">${escapeHtml(existingFid)}</strong>${existingFurnace ? ` <span class="text-sky-500/70">｜</span> 火晶：<strong class="text-amber-300">${escapeHtml(existingFurnace)}</strong>` : ''}`
+        : '';
+
       if (state.role === 'player') {
         if (!cell || !cell.open) {
           showToast('此位置目前未開放報名', 'rose');
@@ -2632,14 +2816,21 @@
           taskBox.classList.add('hidden');
         }
 
+        document.getElementById('pModalFidInput').value = existingFid;
+        setFidStatusUI('player', 'info', existingInfoHtml);
+
         const input = document.getElementById('pModalNameInput');
         input.value = cell.player || '';
         openModal('playerSignupModal');
-        setTimeout(() => input.focus(), 80);
+        if (isFinePointerDevice()) {
+          setTimeout(() => (existingFid || cell.player ? input : document.getElementById('pModalFidInput')).focus(), 80);
+        }
       } else {
         document.getElementById('aModalPosLabel').textContent = teamLabel;
         document.getElementById('aModalRowLabel').innerHTML = specHtml;
         document.getElementById('aModalOpenToggle').checked = !!cell.open;
+        document.getElementById('aModalFidInput').value = existingFid;
+        setFidStatusUI('admin', 'info', existingInfoHtml);
         document.getElementById('aModalPlayerInput').value = cell.player || '';
         document.getElementById('aModalTaskInput').value = cell.task || '';
         openModal('adminCellModal');
@@ -2663,9 +2854,17 @@
 
       const ev = getActiveEventObj();
       const newName = document.getElementById('pModalNameInput').value.trim();
-      cell.player = newName;
+      const finalFid = newName ? (state.editingTarget?.fid || '') : '';
+      const finalFurnaceLabel = newName ? (state.editingTarget?.furnaceLabel || '') : '';
 
-      const targetInfo = { ...state.editingTarget };
+      cell.player = newName;
+      cell.fid = finalFid;
+      cell.furnaceLabel = finalFurnaceLabel;
+
+      const targetInfo = state.editingTarget.type === 'grid'
+        ? { type: 'grid', r: state.editingTarget.r, c: state.editingTarget.c }
+        : { type: 'sub', idx: state.editingTarget.idx };
+
       closeModal('playerSignupModal');
       renderSessionSelectorAndMeta();
       renderTable();
@@ -2676,7 +2875,9 @@
         eventKey: ev.key,
         sessionId: ev.activeSessionId,
         target: targetInfo,
-        player: newName
+        player: newName,
+        fid: finalFid,
+        furnaceLabel: finalFurnaceLabel
       });
 
       if (ok) {
@@ -2685,7 +2886,13 @@
     }
 
     function clearPlayerSlotFromModal() {
+      document.getElementById('pModalFidInput').value = '';
       document.getElementById('pModalNameInput').value = '';
+      if (state.editingTarget) {
+        state.editingTarget.fid = '';
+        state.editingTarget.furnaceLabel = '';
+      }
+      setFidStatusUI('player', 'info', '');
       savePlayerSignup();
     }
 
@@ -2695,8 +2902,11 @@
       if (!cell) return;
 
       const ev = getActiveEventObj();
+      const newName = document.getElementById('aModalPlayerInput').value.trim();
       cell.open = document.getElementById('aModalOpenToggle').checked;
-      cell.player = document.getElementById('aModalPlayerInput').value.trim();
+      cell.player = newName;
+      cell.fid = newName ? (state.editingTarget?.fid || '') : '';
+      cell.furnaceLabel = newName ? (state.editingTarget?.furnaceLabel || '') : '';
       cell.task = document.getElementById('aModalTaskInput').value.trim();
 
       closeModal('adminCellModal');
@@ -3125,6 +3335,14 @@
       cellA.player = cellB.player;
       cellB.player = tempPlayer;
 
+      const tempFid = cellA.fid || '';
+      cellA.fid = cellB.fid || '';
+      cellB.fid = tempFid;
+
+      const tempFurnace = cellA.furnaceLabel || '';
+      cellA.furnaceLabel = cellB.furnaceLabel || '';
+      cellB.furnaceLabel = tempFurnace;
+
       if (includeTask) {
         const tempTask = cellA.task;
         cellA.task = cellB.task;
@@ -3182,9 +3400,15 @@
           const ev = getActiveEventObj();
           Object.keys(session.cells).forEach(k => {
             session.cells[k].player = '';
+            session.cells[k].fid = '';
+            session.cells[k].furnaceLabel = '';
           });
           if (session.substitutes) {
-            session.substitutes.forEach(s => { s.player = ''; });
+            session.substitutes.forEach(s => {
+              s.player = '';
+              s.fid = '';
+              s.furnaceLabel = '';
+            });
           }
           renderSessionSelectorAndMeta();
           renderTable();
